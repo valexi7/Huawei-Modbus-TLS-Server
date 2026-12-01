@@ -1,4 +1,4 @@
 huawei-solar==3.2.4
 tmodbus[async-serial]==1.1.0
-cryptography>=50.0.1
+cryptography>=50.0.2
 python-dotenv>=1.2.3,<2
