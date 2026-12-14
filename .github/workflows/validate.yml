@@ -71,7 +71,11 @@ jobs:
         with:
           python-version: "3.14"
           cache: pip
-      - run: python -m pip install pytest-homeassistant-custom-component -r requirements.txt
+          cache-dependency-path: custom_components/huawei_emma_management/manifest.json
+      - name: Install integration dependencies with Home Assistant's shared library pins
+        run: |
+          jq -r '.requirements[]' custom_components/huawei_emma_management/manifest.json > "$RUNNER_TEMP/ha-requirements.txt"
+          python -m pip install pytest-homeassistant-custom-component -r "$RUNNER_TEMP/ha-requirements.txt"
       - run: python -m pytest -v tests/ha
 
   firmware-changes:
@@ -83,7 +87,7 @@ jobs:
       firmware: ${{ steps.filter.outputs.firmware }}
     steps:
       - uses: actions/checkout@v7
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
