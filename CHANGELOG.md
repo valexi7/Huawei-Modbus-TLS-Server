@@ -28,6 +28,9 @@ ESPHome:
 - EMMA Link Status diagnostic entity: listening, TLS handshake (with the peer
   address), handshake failure code, startup message, device discovery, polling as
   Modbus master, session ended. Handshake failures also update EMMA Last Error.
+- Fix the firmware failing to compile with ESPHome 2026.12, which defaults to
+  ESP-IDF 6.1 and mbedTLS 4. The board package pins ESP-IDF 5.5.6 and now needs
+  ESPHome 2026.10 or newer.
 
 Dependencies and CI:
 
