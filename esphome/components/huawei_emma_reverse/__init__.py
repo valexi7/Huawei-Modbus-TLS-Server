@@ -124,6 +124,11 @@ CONFIG_SCHEMA = cv.All(
 async def to_code(config):
     if CORE.using_arduino:
         raise cv.Invalid("huawei_emma_reverse requires the ESP-IDF framework")
+    if esp32.idf_version() >= cv.Version(6, 0, 0):
+        raise cv.Invalid(
+            "huawei_emma_reverse does not support ESP-IDF 6 (mbedTLS 4) yet; "
+            "set esp32 framework version to 5.5.6"
+        )
 
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
