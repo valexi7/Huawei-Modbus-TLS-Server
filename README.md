@@ -452,7 +452,7 @@ python tools/generate_esphome_catalog.py --check
 python tools/check_ha_dependencies.py 2026.3.0      # needs uv
 
 # Home Assistant tests (Python 3.14)
-python -m pip install pytest-homeassistant-custom-component
+python tools/install_ha_test_dependencies.py
 python -m pytest tests/ha
 ```
 
