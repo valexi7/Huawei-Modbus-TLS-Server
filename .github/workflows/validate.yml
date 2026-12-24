@@ -97,21 +97,26 @@ jobs:
               - '.github/workflows/validate.yml'
 
   firmware:
-    name: ESPHome firmware compile (read_only=${{ matrix.read-only }})
+    name: ESPHome ${{ matrix.esphome }} firmware compile (read_only=${{ matrix.read-only }})
     needs: firmware-changes
     if: needs.firmware-changes.outputs.firmware == 'true' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
+        esphome: ["2026.12.2"]
         read-only: ["false", "true"]
+        include:
+          # Last release on ESP-IDF 5.5 and mbedTLS 3.6.
+          - esphome: "2026.11.0"
+            read-only: "false"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
-      - run: python -m pip install esphome==2026.12.2
+      - run: python -m pip install esphome==${{ matrix.esphome }}
       - name: Throwaway TLS certificate
         working-directory: esphome
         run: |

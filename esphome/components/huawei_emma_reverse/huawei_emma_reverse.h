@@ -12,12 +12,17 @@
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
-#include <mbedtls/ctr_drbg.h>
-#include <mbedtls/entropy.h>
 #include <mbedtls/net_sockets.h>
 #include <mbedtls/pk.h>
 #include <mbedtls/ssl.h>
+#include <mbedtls/version.h>
 #include <mbedtls/x509_crt.h>
+#if MBEDTLS_VERSION_NUMBER >= 0x04000000
+#include <psa/crypto.h>
+#else
+#include <mbedtls/ctr_drbg.h>
+#include <mbedtls/entropy.h>
+#endif
 
 #include <array>
 #include <atomic>
@@ -216,8 +221,11 @@ class HuaweiEmmaReverse : public Component {
   mbedtls_ssl_config ssl_config_;
   mbedtls_x509_crt certificate_chain_;
   mbedtls_pk_context private_key_context_;
+#if MBEDTLS_VERSION_NUMBER < 0x04000000
+  // mbedTLS 4 (ESP-IDF 6) always uses the PSA random generator instead.
   mbedtls_entropy_context entropy_;
   mbedtls_ctr_drbg_context random_;
+#endif
   bool tls_ready_{false};
   uint16_t next_transaction_{1};
 

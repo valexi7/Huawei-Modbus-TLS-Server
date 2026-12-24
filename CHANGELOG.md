@@ -28,15 +28,17 @@ ESPHome:
 - EMMA Link Status diagnostic entity: listening, TLS handshake (with the peer
   address), handshake failure code, startup message, device discovery, polling as
   Modbus master, session ended. Handshake failures also update EMMA Last Error.
-- Fix the firmware failing to compile with ESPHome 2026.12, which defaults to
-  ESP-IDF 6.1 and mbedTLS 4. The board package pins ESP-IDF 5.5.6 and now needs
-  ESPHome 2026.10 or newer.
+- Support ESPHome 2026.12, which defaults to ESP-IDF 6.1 and mbedTLS 4. Older
+  ESPHome releases with ESP-IDF 5.5 still work. mbedTLS 4 accepts only ECDHE key
+  exchange: EMMA cannot connect if it offers nothing but static RSA cipher suites.
+  See [the TLS library note](docs/esphome-t-eth-elite.md#tls-library-and-cipher-suites).
+- The log shows the negotiated TLS version and cipher suite of every EMMA session.
 
 Dependencies and CI:
 
 - The standalone connector requires cryptography ≥ 51.0.1.
 - CI checks against Home Assistant 2026.12.3 and compiles the firmware with
-  ESPHome 2026.12.2.
+  ESPHome 2026.12.2 (mbedTLS 4) and 2026.11.0 (mbedTLS 3.6).
 - Home Assistant tests install under Home Assistant's own package constraints.
   An unconstrained install picked up habluetooth 10, which broke every test.
 

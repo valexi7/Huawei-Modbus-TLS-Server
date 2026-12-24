@@ -5,7 +5,7 @@ The first firmware stage gives the ESP32-S3 two simultaneous interfaces:
 - **Wi-Fi** connects to the Home Assistant network for native API, logs, and OTA.
 - **ETH1/W5500** connects only to the EMMA management network using a fixed address.
 
-This works with ESPHome **2026.10.0 or newer** through the repository's
+This works with ESPHome **2026.4.0 or newer** through the repository's
 `emma_w5500` external component. Released ESPHome 2026.7.3 still rejects a normal
 configuration containing both `wifi:` and `ethernet:`. The upstream coexistence
 change has merged for a future release, but using our dedicated component avoids
@@ -63,7 +63,7 @@ receives repository fixes automatically.
 
 ## Validate before flashing
 
-1. Update the ESPHome Device Builder add-on to 2026.10 or newer.
+1. Update the ESPHome Device Builder add-on to 2026.4 or newer.
 2. Validate the YAML, then install once over USB.
 3. Confirm the Wi-Fi address appears in Home Assistant and OTA works.
 4. Connect ETH1 to the EMMA network and confirm link and the fixed address in logs.
@@ -185,6 +185,30 @@ ESP32 polls EMMA as Modbus master):
 | Reading the EMMA device list | Topology discovery. |
 | Polling EMMA as Modbus master | Normal operation. |
 | Session ended, waiting for EMMA to reconnect | The session dropped; see EMMA Last Error. |
+
+### TLS library and cipher suites
+
+ESPHome 2026.12 and newer build with ESP-IDF 6.1 and mbedTLS 4. ESPHome 2026.11 and
+older use ESP-IDF 5.5 and mbedTLS 3.6. The connector supports both.
+
+| EMMA offers | mbedTLS 3.6 | mbedTLS 4 |
+| --- | --- | --- |
+| ECDHE suites (`TLS-ECDHE-RSA-...`) | Works | Works |
+| Only static RSA suites (`TLS-RSA-...`) | Works | Handshake fails (-0x6E00) |
+
+After each handshake the log shows the suite in use, for example
+`EMMA TLS session: TLSv1.2, TLS-ECDHE-RSA-WITH-AES-128-GCM-SHA256`. The connector
+prefers ECDHE whenever EMMA offers it.
+
+If EMMA Link Status shows `failed (-0x6E00)` after moving to ESPHome 2026.12, go
+back to the previous TLS library in your device YAML and update over Wi-Fi:
+
+```yaml
+esp32:
+  framework:
+    type: esp-idf
+    version: 5.5.6
+```
 
 How to read an outage in the history:
 

@@ -124,11 +124,6 @@ CONFIG_SCHEMA = cv.All(
 async def to_code(config):
     if CORE.using_arduino:
         raise cv.Invalid("huawei_emma_reverse requires the ESP-IDF framework")
-    if esp32.idf_version() >= cv.Version(6, 0, 0):
-        raise cv.Invalid(
-            "huawei_emma_reverse does not support ESP-IDF 6 (mbedTLS 4) yet; "
-            "set esp32 framework version to 5.5.6"
-        )
 
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
@@ -161,7 +156,8 @@ async def to_code(config):
     if hasattr(esp32, "require_mbedtls_tls_server"):
         esp32.require_mbedtls_tls_server()
     # Keep the cipher suites the connector accepted before the 2026.11 trim:
-    # EMMA's TLS client is not under our control.
+    # EMMA's TLS client is not under our control. mbedTLS 4 (ESP-IDF 6) removed
+    # the static RSA and ECDH key exchanges, so there these only affect 5.x.
     if hasattr(esp32, "require_mbedtls_tls_extras"):
         esp32.require_mbedtls_tls_extras(
             [
@@ -172,7 +168,11 @@ async def to_code(config):
             ]
         )
     esp32.include_builtin_idf_component("esp_http_server")
-    esp32.include_builtin_idf_component("json")
+    if esp32.idf_version() < cv.Version(6, 0, 0):
+        esp32.include_builtin_idf_component("json")
+    else:
+        # ESP-IDF 6 moved cJSON to the component registry.
+        esp32.add_idf_component(name="espressif/cjson", ref="1.7.19~2")
     esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_SSL_PROTO_TLS1_2", True)
     esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_PEM_PARSE_C", True)
     esp32.add_idf_sdkconfig_option("CONFIG_MBEDTLS_X509_CRT_PARSE_C", True)
