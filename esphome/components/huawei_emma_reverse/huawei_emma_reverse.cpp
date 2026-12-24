@@ -122,17 +122,26 @@ bool HuaweiEmmaReverse::configure_tls_() {
   mbedtls_ssl_config_init(&this->ssl_config_);
   mbedtls_x509_crt_init(&this->certificate_chain_);
   mbedtls_pk_init(&this->private_key_context_);
+
+  int error;
+#if MBEDTLS_VERSION_NUMBER >= 0x04000000
+  const psa_status_t psa_status = psa_crypto_init();
+  if (psa_status != PSA_SUCCESS) {
+    ESP_LOGE(TAG, "PSA crypto initialization failed: %d", static_cast<int>(psa_status));
+    return false;
+  }
+#else
   mbedtls_entropy_init(&this->entropy_);
   mbedtls_ctr_drbg_init(&this->random_);
-
   const char *personalization = "huawei_emma_reverse";
-  int error = mbedtls_ctr_drbg_seed(&this->random_, mbedtls_entropy_func, &this->entropy_,
-                                    reinterpret_cast<const unsigned char *>(personalization),
-                                    std::strlen(personalization));
+  error = mbedtls_ctr_drbg_seed(&this->random_, mbedtls_entropy_func, &this->entropy_,
+                                reinterpret_cast<const unsigned char *>(personalization),
+                                std::strlen(personalization));
   if (error != 0) {
     ESP_LOGE(TAG, "TLS random initialization failed: -0x%04X", -error);
     return false;
   }
+#endif
   error = mbedtls_x509_crt_parse(&this->certificate_chain_,
                                  reinterpret_cast<const unsigned char *>(this->certificate_.c_str()),
                                  this->certificate_.size() + 1);
@@ -140,7 +149,7 @@ bool HuaweiEmmaReverse::configure_tls_() {
     ESP_LOGE(TAG, "TLS certificate parsing failed: -0x%04X", -error);
     return false;
   }
-#if MBEDTLS_VERSION_NUMBER >= 0x03000000
+#if MBEDTLS_VERSION_NUMBER >= 0x03000000 && MBEDTLS_VERSION_NUMBER < 0x04000000
   error = mbedtls_pk_parse_key(&this->private_key_context_,
                                reinterpret_cast<const unsigned char *>(this->private_key_.c_str()),
                                this->private_key_.size() + 1, nullptr, 0, mbedtls_ctr_drbg_random, &this->random_);
@@ -157,7 +166,9 @@ bool HuaweiEmmaReverse::configure_tls_() {
                                       MBEDTLS_SSL_PRESET_DEFAULT);
   if (error != 0)
     return false;
+#if MBEDTLS_VERSION_NUMBER < 0x04000000
   mbedtls_ssl_conf_rng(&this->ssl_config_, mbedtls_ctr_drbg_random, &this->random_);
+#endif
   mbedtls_ssl_conf_authmode(&this->ssl_config_, MBEDTLS_SSL_VERIFY_NONE);
   mbedtls_ssl_conf_read_timeout(&this->ssl_config_, 5000);
   if (mbedtls_ssl_conf_own_cert(&this->ssl_config_, &this->certificate_chain_, &this->private_key_context_) != 0)
@@ -211,6 +222,8 @@ bool HuaweiEmmaReverse::accept_tls_client_() {
   this->reconnect_count_++;
   ESP_LOGI(TAG, "EMMA TLS client connected %us after boot (session %u); ESP32 is now Modbus master",
            static_cast<unsigned>(this->connected_at_ms_ / 1000), static_cast<unsigned>(this->reconnect_count_));
+  ESP_LOGI(TAG, "EMMA TLS session: %s, %s", mbedtls_ssl_get_version(&this->ssl_),
+           mbedtls_ssl_get_ciphersuite(&this->ssl_));
   return true;
 }
 

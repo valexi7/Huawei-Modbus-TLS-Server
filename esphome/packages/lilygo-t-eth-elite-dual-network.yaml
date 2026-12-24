@@ -10,7 +10,7 @@ substitutions:
   emma_eth_subnet: "255.255.255.0"
 
 esphome:
-  min_version: 2026.10.0
+  min_version: 2026.4.0
   # Counts boots for the Boot Count diagnostic below.
   on_boot:
     # Run early so the count is stored even if the device reboots again soon.
@@ -30,9 +30,6 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
-    # ESPHome 2026.12 defaults to ESP-IDF 6.1, whose mbedTLS 4 drops APIs the
-    # EMMA TLS server uses. Stay on the ESP-IDF 5.5 line.
-    version: 5.5.6
 
 psram:
   mode: octal
