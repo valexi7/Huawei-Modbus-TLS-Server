@@ -29,6 +29,14 @@ ESPHome:
   address), handshake failure code, startup message, device discovery, polling as
   Modbus master, session ended. Handshake failures also update EMMA Last Error.
 
+Dependencies and CI:
+
+- The standalone connector requires cryptography ≥ 51.0.1.
+- CI checks against Home Assistant 2026.12.3 and compiles the firmware with
+  ESPHome 2026.12.2.
+- Home Assistant tests install under Home Assistant's own package constraints.
+  An unconstrained install picked up habluetooth 10, which broke every test.
+
 ## 0.15.0
 
 Upgrade notes:
